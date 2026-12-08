@@ -2,6 +2,33 @@
 const el = id => document.getElementById(id);
 let currentPage = 'dashboard';
 let generation = 0;
+// One automatic version check per running TCD session, on first Library visit.
+let libraryUpdateCheck = null;
+let availableUpdates = new Set();
+
+function checkLibraryUpdatesOnce() {
+    if (!libraryUpdateCheck) {
+        libraryUpdateCheck = window.tcSettings.checkUpdates()
+            .then(data => {
+                availableUpdates = new Set(
+                    (data.applications || [])
+                        .filter(app => app.available === true)
+                        .map(app => app.id)
+                );
+                return availableUpdates;
+            })
+            .catch(error => {
+                console.warn('Application update check failed:', error);
+                availableUpdates = new Set();
+                return availableUpdates;
+            });
+    }
+    return libraryUpdateCheck;
+}
+function resetLibraryUpdateCheck() {
+    libraryUpdateCheck = null;
+    availableUpdates = new Set();
+}
 
 function page(id, title) {
     currentPage = id;
@@ -79,7 +106,10 @@ async function renderApps(installed) {
     root.textContent = 'Loading applications...';
 
     try {
-        const apps = await window.tc.catalog();
+        const [apps] = await Promise.all([
+            window.tc.catalog(),
+            installed ? checkLibraryUpdatesOnce() : Promise.resolve()
+        ]);
 
         if (request !== generation ||
             el('title').textContent !==
@@ -102,7 +132,7 @@ async function renderApps(installed) {
             card.append(title, status);
 
             const commands = a.version
-                ? ['launch', 'update', 'uninstall']
+                ? ['launch', ...(availableUpdates.has(a.id) ? ['update'] : []), 'uninstall']
                 : ['install'];
 
             for (const cmd of commands) {
@@ -119,6 +149,9 @@ async function renderApps(installed) {
 
                     try {
                         await window.tc.command([cmd, a.id]);
+                        if (['install', 'update', 'uninstall'].includes(cmd)) {
+                            resetLibraryUpdateCheck();
+                        }
 
                         if (request === generation &&
                             el('title').textContent ===
