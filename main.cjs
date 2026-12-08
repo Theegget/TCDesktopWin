@@ -196,13 +196,21 @@ ipcMain.handle('tc-updates:check', async () => {
             const installed = await core.status(application);
             if (!installed) continue;
             const latestRelease = await core.release(application);
-            const latest = String(latestRelease.tag_name || '').replace(/^v/i,'');
+            const latest = String(latestRelease.tag_name || '').trim();
             const compatible = Boolean(core.windowsInstaller(latestRelease));
-            const numbers = value => String(value).match(/\d+/g)?.map(Number) || [];
-            const a = numbers(latest), b = numbers(installed);
+            // Do not consider an unknown installed version (e.g. "Installed")
+            // outdated, or compare unrelated digits in arbitrary version labels.
+            const parseVersion = value => {
+                const match = String(value || '').match(/^[vV]?([0-9]+)\.([0-9]+)(?:\.([0-9]+))?(?:[-+].*)?$/);
+                return match ? [Number(match[1]), Number(match[2]), Number(match[3] || 0)] : null;
+            };
+            const a = parseVersion(latest);
+            const b = parseVersion(installed);
             let newer = false;
-            for (let i=0;i<Math.max(a.length,b.length);i++) {
-                if ((a[i]||0) !== (b[i]||0)) {newer=(a[i]||0)>(b[i]||0);break;}
+            if (a && b) {
+                for (let i = 0; i < 3; i++) {
+                    if (a[i] !== b[i]) { newer = a[i] > b[i]; break; }
+                }
             }
             applications.push({id:application.id,name:application.name,installed,latest,available:compatible&&newer,compatible});
         } catch (error) {
