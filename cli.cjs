@@ -7,8 +7,8 @@ async function main() {
     const args = process.argv.slice(2);
 
     if (args[0] === 'badges') {
-        const config = process.env.XDG_CONFIG_HOME ||
-            path.join(os.homedir(), '.config');
+        const config = process.env.APPDATA ||
+            path.join(os.homedir(), 'AppData', 'Roaming');
 
         const pkg = require('./package.json');
 
@@ -30,7 +30,7 @@ async function main() {
         const earned = Object.values(data.earned || {});
 
         console.log('TC Desktop Badges');
-        console.log(`Earned: ${earned.length}/80\n`);
+        console.log(`Earned: ${earned.length}\n`);
 
         for (const badge of earned) {
             console.log(badge.name);
