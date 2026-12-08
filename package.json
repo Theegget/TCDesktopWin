@@ -36,7 +36,13 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "signtoolOptions": {
+        "certificateSha1": "A6060F179DF89061B0DCB6F6B90950BA75463A56",
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
     },
     "nsis": {
       "oneClick": false,
