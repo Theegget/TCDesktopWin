@@ -1,6 +1,6 @@
 {
   "name": "tc-desktop",
-  "version": "0.1.0-beta.1",
+  "version": "B0=1.0.1",
   "description": "Theegget Creations Desktop",
   "author": "Theegget Creations",
   "main": "main.cjs",
@@ -17,6 +17,7 @@
     "appId": "com.theegget.desktop",
     "productName": "TC Desktop",
     "artifactName": "TCDesktop-Windows-${version}-${arch}.${ext}",
+    "logo": "TCDlogo.ico",
     "files": [
       "**/*",
       "!backups/**",
