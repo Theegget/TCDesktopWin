@@ -6,7 +6,8 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:linux": "electron-builder --linux deb"
+    "check": "node --check main.cjs && node --check core.cjs && node --check auth.cjs && node --check renderer.js && node --check desktop-features.js && node --check cli.cjs",
+    "dist:win": "electron-builder --win nsis"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -15,34 +16,7 @@
   "build": {
     "appId": "com.theegget.desktop",
     "productName": "TC Desktop",
-    "linux": {
-      "icon": "TCDlogo.png",
-      "target": [
-        "deb"
-      ],
-      "executableName": "tc-desktop",
-      "category": "Utility",
-      "maintainer": "Theegget Creations <support@theegget.com>"
-    },
-    "extraResources": [
-      {
-        "from": "cli.cjs",
-        "to": "cli.cjs"
-      },
-      {
-        "from": "core.cjs",
-        "to": "core.cjs"
-      },
-      {
-        "from": "operations.cjs",
-        "to": "operations.cjs"
-      }
-    ],
-    "deb": {
-      "afterInstall": "after-install.sh",
-      "afterRemove": "after-remove.sh"
-    },
-    "artifactName": "TCDesktop-${version}-${arch}.${ext}",
+    "artifactName": "TCDesktop-Windows-${version}-${arch}.${ext}",
     "files": [
       "**/*",
       "!backups/**",
@@ -50,8 +24,26 @@
       "!**/*.bak.*",
       "!dist/**",
       "!.git/**",
-      "!.env*"
-    ]
+      "!.env*",
+      "!after-install.sh",
+      "!after-remove.sh"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   },
   "homepage": "https://creations.theegget.com/download"
 }
