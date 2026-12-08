@@ -191,53 +191,31 @@ ipcMain.handle('tc-settings:set', (_,key,value) =>
 
 ipcMain.handle('tc-updates:check', async () => {
     const applications = [];
-
     for (const application of core.catalog) {
         try {
             const installed = await core.status(application);
             if (!installed) continue;
-
-            const release = await core.release(application);
-
-            const latest = String(release.tag_name || '')
-                .replace(/^v/i,'');
-
-            const asset = release.assets.find(a =>
-                /amd64\.deb$|x64\.deb$/i.test(a.name)
-            );
-
-            const {execFile} = require('node:child_process');
-            const {promisify} = require('node:util');
-
-            let available = false;
-
-            if (latest && asset) {
-                try {
-                    await promisify(execFile)('dpkg',[
-                        '--compare-versions',latest,'gt',installed
-                    ]);
-                    available = true;
-                } catch {}
+            const latestRelease = await core.release(application);
+            const latest = String(latestRelease.tag_name || '').replace(/^v/i,'');
+            const compatible = Boolean(core.windowsInstaller(latestRelease));
+            const numbers = value => String(value).match(/\d+/g)?.map(Number) || [];
+            const a = numbers(latest), b = numbers(installed);
+            let newer = false;
+            for (let i=0;i<Math.max(a.length,b.length);i++) {
+                if ((a[i]||0) !== (b[i]||0)) {newer=(a[i]||0)>(b[i]||0);break;}
             }
-
-            applications.push({
-                id:application.id,
-                name:application.name,
-                installed,
-                latest,
-                available
-            });
+            applications.push({id:application.id,name:application.name,installed,latest,available:compatible&&newer,compatible});
         } catch (error) {
-            applications.push({
-                id:application.id,
-                name:application.name,
-                error:error.message
-            });
+            applications.push({id:application.id,name:application.name,error:error.message});
         }
     }
+    return {desktopVersion:app.getVersion(),applications};
+});
 
-    return {
-        desktopVersion:app.getVersion(),
-        applications
-    };
+app.whenReady().then(() => {
+    if (process.platform !== 'win32') return;
+    const existing = app.getLoginItemSettings();
+    if (!existing.openAtLogin) {
+        // Startup remains opt-in. Users can enable it in future settings.
+    }
 });
