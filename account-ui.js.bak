@@ -1,0 +1,214 @@
+(() => {
+    const api = window.tcAccount;
+    if (!api) return;
+
+    const panel = document.createElement('section');
+
+    panel.style.cssText = `
+        padding:16px;
+        margin:12px;
+        border:1px solid #444;
+        border-radius:8px;
+    `;
+
+    panel.innerHTML = `
+        <div style="display:flex;align-items:center;gap:12px">
+            <img id="tc-avatar" hidden
+                style="width:42px;height:42px;border-radius:50%">
+            <div style="flex:1">
+                <strong id="tc-account-name">TC Account</strong>
+                <div id="tc-account-status">Not signed in</div>
+            </div>
+            <button id="tc-signin">Sign in with TC</button>
+            <button id="tc-signout" hidden>Sign out</button>
+            <button id="tc-badges" hidden>Badges</button>
+        </div>
+        <div id="tc-badge-list" hidden></div>
+    `;
+
+    
+        const target = document.querySelector('main') ||
+                       document.querySelector('.content');
+
+        if (target) {
+            target.prepend(panel);
+        } else {
+            panel.style.position = 'fixed';
+            panel.style.top = '10px';
+            panel.style.right = '10px';
+            panel.style.zIndex = '1000';
+            panel.style.background = '#151515';
+            document.body.append(panel);
+        }
+        
+
+    const get = id => document.getElementById(id);
+
+    function showAccount(account) {
+        const signedIn = Boolean(account);
+
+        get('tc-account-name').textContent = signedIn
+            ? account.display_name || account.username || 'TC Account'
+            : 'TC Account';
+
+        get('tc-account-status').textContent = signedIn
+            ? '@' + (account.username || 'user')
+            : 'Not signed in';
+
+        get('tc-signin').hidden = signedIn;
+        get('tc-signout').hidden = !signedIn;
+        get('tc-badges').style.display = 'none';
+
+        const avatar = get('tc-avatar');
+
+        avatar.hidden = !account?.avatar_url;
+
+        if (account?.avatar_url) {
+            avatar.src = account.avatar_url;
+        } else {
+            avatar.removeAttribute('src');
+        }
+
+        if (!signedIn) {
+            get('tc-badge-list').hidden = true;
+            get('tc-badge-list').replaceChildren();
+        }
+    }
+
+    get('tc-signin').onclick = async () => {
+        const button = get('tc-signin');
+        button.disabled = true;
+
+        get('tc-account-status').textContent =
+            'Waiting for browser authorization...';
+
+        try {
+            showAccount(await api.signIn());
+        } catch (error) {
+            get('tc-account-status').textContent = error.message;
+        } finally {
+            button.disabled = false;
+        }
+    };
+
+    get('tc-signout').onclick = async () => {
+        await api.signOut();
+        showAccount(null);
+    };
+
+    get('tc-badges').onclick = async () => {
+        const list = get('tc-badge-list');
+
+        if (!list.hidden) {
+            list.hidden = true;
+            return;
+        }
+
+        list.hidden = false;
+        list.textContent = 'Loading badges...';
+
+        try {
+            const [owned, catalog] = await Promise.all([
+                api.badges(),
+                api.catalog()
+            ]);
+
+            const badges = new Map(
+                owned.badges.map(b => [b.id, b])
+            );
+
+            list.replaceChildren();
+
+            const heading = document.createElement('h3');
+
+            
+heading.textContent =
+    owned.badges.filter(b => b.status === 'earned').length
+    + ' badges earned';
+
+            list.append(heading);
+
+            
+            const definitions = new Map(
+                owned.badges
+                    .filter(b => b.status === 'earned')
+                    .map(b => [b.id, b])
+            );
+
+            for (const badge of definitions.values()) {
+                const ownership = badges.get(badge.id);
+                const earned = ownership?.status === 'earned';
+
+                const card = document.createElement('div');
+
+                card.style.cssText = `
+                    border:1px solid #444;
+                    padding:12px;
+                    margin:6px 0;
+                    border-radius:6px;
+                    opacity:${earned ? 1 : 0.55};
+                `;
+
+                const title = document.createElement('strong');
+                title.textContent = badge.name;
+
+                const description = document.createElement('p');
+                description.textContent = badge.description;
+
+                const status = document.createElement('small');
+
+                status.textContent = earned
+                    ? 'Unlocked'
+                    : ownership?.status === 'revoked'
+                        ? 'Revoked'
+                        : 'Locked';
+
+                card.append(title, description, status);
+                list.append(card);
+            }
+        } catch (error) {
+            list.textContent = error.message;
+        }
+    };
+
+
+    let badgePageActive = false;
+
+    async function updateBadgePage() {
+        const heading = [...document.querySelectorAll('h1,h2')]
+            .find(el => el.textContent.trim() === 'Badges');
+
+        const active = Boolean(heading && heading.offsetParent);
+
+        if (active === badgePageActive) return;
+        badgePageActive = active;
+
+        const list = get('tc-badge-list');
+
+        if (!active) {
+            list.hidden = true;
+            return;
+        }
+
+        heading.after(list);
+        list.hidden = true;
+
+        if (get('tc-signout').hidden) {
+            list.hidden = false;
+            list.textContent = 'Sign in to view your badges.';
+            return;
+        }
+
+        await get('tc-badges').onclick();
+    }
+
+    setInterval(updateBadgePage, 500);
+
+    get('tc-avatar').onerror = () => {
+        get('tc-avatar').style.display = 'none';
+    };
+
+    api.restore()
+        .then(showAccount)
+        .catch(() => showAccount(null));
+})();

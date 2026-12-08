@@ -1,0 +1,57 @@
+{
+  "name": "tc-desktop",
+  "version": "0.1.0-beta.1",
+  "description": "Theegget Creations Desktop",
+  "author": "Theegget Creations",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux deb"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.theegget.desktop",
+    "productName": "TC Desktop",
+    "linux": {
+      "icon": "TCDlogo.png",
+      "target": [
+        "deb"
+      ],
+      "executableName": "tc-desktop",
+      "category": "Utility",
+      "maintainer": "Theegget Creations <support@theegget.com>"
+    },
+    "extraResources": [
+      {
+        "from": "cli.cjs",
+        "to": "cli.cjs"
+      },
+      {
+        "from": "core.cjs",
+        "to": "core.cjs"
+      },
+      {
+        "from": "operations.cjs",
+        "to": "operations.cjs"
+      }
+    ],
+    "deb": {
+      "afterInstall": "after-install.sh",
+      "afterRemove": "after-remove.sh"
+    },
+    "artifactName": "TCDesktop-${version}-${arch}.${ext}",
+    "files": [
+      "**/*",
+      "!backups/**",
+      "!**/*.bak",
+      "!**/*.bak.*",
+      "!dist/**",
+      "!.git/**",
+      "!.env*"
+    ]
+  },
+  "homepage": "https://creations.theegget.com/download"
+}
