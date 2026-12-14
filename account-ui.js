@@ -28,7 +28,7 @@
         try {
             const url = new URL(
                 image,
-                'https://accounts.theegget.com'
+                'https://accounts.theegget.net'
             );
 
             if (url.protocol !== 'https:') return;
@@ -120,7 +120,7 @@
             try {
                 const url = new URL(
                     image,
-                    'https://accounts.theegget.com'
+                    'https://accounts.theegget.net'
                 );
 
                 if (url.protocol === 'https:') {
