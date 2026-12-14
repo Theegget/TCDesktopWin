@@ -1,6 +1,6 @@
 {
   "name": "tc-desktop",
-  "version": "B1.0.1",
+  "version": "1.0.1-beta",
   "description": "Theegget Creations Desktop",
   "author": "Theegget Creations",
   "main": "main.cjs",
@@ -17,7 +17,6 @@
     "appId": "com.theegget.desktop",
     "productName": "TC Desktop",
     "artifactName": "TCDesktop-Windows-${version}-${arch}.${ext}",
-    "logo": "TCDlogo.ico",
     "files": [
       "**/*",
       "!backups/**",
@@ -30,6 +29,7 @@
       "!after-remove.sh"
     ],
     "win": {
+      "icon": "TCDlogo.ico",
       "target": [
         {
           "target": "nsis",
