@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const CLIENT_ID = 'tc_U9lv_j0JFiyORCnFUPcBj9WOYLDFzh72';
 const REDIRECT = 'http://127.0.0.1:47821/callback';
-const ACCOUNTS = 'https://accounts.theegget.com';
+const ACCOUNTS = 'https://accounts.theegget.net';
 const API = 'https://api.theegget.com';
 
 let token = null;
